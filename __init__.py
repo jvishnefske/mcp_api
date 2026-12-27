@@ -12,16 +12,14 @@ import base64
 import ssl
 
 
-class McpApiClient(object, server):
-    """Master Control Program API client."""
-
-    auth_endpoint = "https://" + server + "/api/login"
-    api_endpoint = "https://" + server + "/api"
+class McpApiClient:
+    """Master Control Program API client for the MCP at https://<server>."""
 
     session_cookie = None
 
-    def __init__(self):
-        pass
+    def __init__(self, server):
+        self.auth_endpoint = "https://" + server + "/api/login"
+        self.api_endpoint = "https://" + server + "/api"
 
     def authenticate_with_contact_credentials(self, username, password, scope=None):
         """perform authentication by contact credentials and store result for execute_request method
@@ -88,7 +86,8 @@ class McpApiClient(object, server):
         if api_request_object is not None:
             request.data = json.dumps(api_request_object).encode()
 
-        request.add_header('Cookie', self.session_cookie)
+        if self.session_cookie is not None:
+            request.add_header('Cookie', self.session_cookie)
         ssl._create_default_https_context = ssl._create_unverified_context
 
         try:
