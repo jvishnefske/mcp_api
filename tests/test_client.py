@@ -109,7 +109,7 @@ def test_login_keeps_the_session_cookie_for_later_requests(mcp, capsys):
     assert login["content_type"] == "application/x-www-form-urlencoded"
     assert client.session_cookie == "session=abc123"
     assert "AUTH RESPONSE:" in capsys.readouterr().out
-    client.GetGroups()
+    client.get_groups()
     assert mcp["requests"][1]["cookie"] == "session=abc123"
 
 
@@ -135,9 +135,9 @@ def test_login_failures(monkeypatch, capsys):
 
 def test_single_key_responses_are_unwrapped(mcp):
     client = mcp["client"]
-    assert client.GetUsers() == USERS
-    assert client.GetGroups() == GROUPS
-    assert client.GetUserGroups(1) == USER_GROUPS["1"]
+    assert client.get_users() == USERS
+    assert client.get_groups() == GROUPS
+    assert client.get_user_groups(1) == USER_GROUPS["1"]
     assert mcp["requests"][-1]["path"] == "/api/users/1/groups"
     assert client.execute_request("/other") == [1, 2]
 
@@ -184,7 +184,7 @@ def test_make_api_request_reports_errors_and_returns_false(mcp, monkeypatch, cap
 
 @pytest.mark.parametrize(
     ("lookup", "key", "found", "missing"),
-    [("GetUserByNFC", "04CD", USERS[1], "FFFF"), ("GetUserByEmail", "ada@example.org", USERS[0], "x@y")],
+    [("get_user_by_nfc", "04CD", USERS[1], "FFFF"), ("get_user_by_email", "ada@example.org", USERS[0], "x@y")],
 )
 def test_user_lookups(mcp, lookup, key, found, missing):
     find = getattr(mcp["client"], lookup)
@@ -194,14 +194,14 @@ def test_user_lookups(mcp, lookup, key, found, missing):
 
 def test_group_membership_needs_enrolment(mcp):
     client = mcp["client"]
-    assert client.IsUserInGroup(1, 10) is True
-    assert client.IsUserInGroup(1, 11) is False
-    assert client.IsUserInGroup(1, 99) is False
-    assert client.IsUserInGroup(2, 10) is False
+    assert client.is_user_in_group(1, 10) is True
+    assert client.is_user_in_group(1, 11) is False
+    assert client.is_user_in_group(1, 99) is False
+    assert client.is_user_in_group(2, 10) is False
 
 
 def test_check_authorization_by_nfc_tag(mcp):
     client = mcp["client"]
-    assert client.CheckAuthorization("04AB", 10) is True
-    assert client.CheckAuthorization("04AB", 11) is False
-    assert client.CheckAuthorization("FFFF", 10) is False
+    assert client.check_authorization("04AB", 10) is True
+    assert client.check_authorization("04AB", 11) is False
+    assert client.check_authorization("FFFF", 10) is False

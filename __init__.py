@@ -21,7 +21,7 @@ class McpApiClient:
         self.auth_endpoint = "https://" + server + "/api/login"
         self.api_endpoint = "https://" + server + "/api"
 
-    def authenticate_with_contact_credentials(self, username, password, scope=None):
+    def authenticate_with_contact_credentials(self, username, password):
         """perform authentication by contact credentials and store result for execute_request method
 
         email -- MCP login email
@@ -110,53 +110,33 @@ class McpApiClient:
             print('Reason: ', e.reason)
         return False
 
-    def GetUsers(self):
-        users = self.execute_request(self.api_endpoint + "/users?q")
-        return users
+    def get_users(self):
+        return self.execute_request(self.api_endpoint + "/users?q")
 
-    def GetGroups(self):
-        groups = self.execute_request(self.api_endpoint + "/groups")
-        return groups
+    def get_groups(self):
+        return self.execute_request(self.api_endpoint + "/groups")
 
-    def GetUserGroups(self, userID):
-        userGroups = self.execute_request(self.api_endpoint + "/users/%s/groups" % userID)
-        return userGroups
+    def get_user_groups(self, user_id):
+        return self.execute_request(self.api_endpoint + "/users/%s/groups" % user_id)
 
-    def GetUserByNFC(self, nfcID):
-        users = self.GetUsers()
-        for user in users:
-            if user['nfcID'] == nfcID:
-                return user
+    def get_user_by_nfc(self, nfc_id):
+        return next((user for user in self.get_users() if user['nfcID'] == nfc_id), None)
 
-        return None
+    def get_user_by_email(self, email):
+        return next((user for user in self.get_users() if user['email'] == email), None)
 
-    def GetUserByEmail(self, email):
-        users = self.GetUsers()
-        for user in users:
-            if user['email'] == email:
-                return user
+    def is_user_in_group(self, user_id, group_id):
+        """True when the user is enrolled in the group with this ID."""
+        user_groups = self.get_user_groups(user_id)
+        group_name = ''
+        for group in self.get_groups():
+            if group['groupID'] == group_id:
+                group_name = group['name']
 
-        return None
+        enrolled = [group["name"] for group in user_groups if group["enrolled"]]
+        return bool(group_name) and group_name in enrolled
 
-
-    def IsUserInGroup(self, userID, groupID):
-        userGroups = self.GetUserGroups(userID)
-        groups = self.GetGroups()
-        groupName = ''
-        for group in groups:
-            if group['groupID'] == groupID:
-                groupName = group['name']
-
-        if groupName:
-            if groupName in [group["name"] for group in userGroups if group["enrolled"]]:
-                return True
-        
-        return False
-
-    def CheckAuthorization(self, nfcID, groupID):
-        user = self.GetUserByNFC(nfcID)
-        if user:
-            if self.IsUserInGroup(user['userID'], groupID):
-                return True
-
-        return False
+    def check_authorization(self, nfc_id, group_id):
+        """True when the NFC tag belongs to a user enrolled in the group."""
+        user = self.get_user_by_nfc(nfc_id)
+        return bool(user) and self.is_user_in_group(user['userID'], group_id)
